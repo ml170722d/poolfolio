@@ -1,0 +1,59 @@
+{% extends "base.html" %}{% load portfolio_tags %} {% block title %}Investments
+· Poolfolio{% endblock %} {% block content %}
+<div class="page-heading">
+  <div>
+    <p class="eyebrow">Security sleeves</p>
+    <h1>Investments</h1>
+  </div>
+  {% if can_manage %}<a class="btn btn-primary" href="{% url 'ledger:buy' %}"
+    ><i data-lucide="plus"></i><span>Buy investment</span></a
+  >{% endif %}
+</div>
+<section class="content-section">
+  <div class="table-responsive">
+    <table class="table data-table">
+      <thead>
+        <tr>
+          <th>Fund</th>
+          <th>Security</th>
+          <th>Series</th>
+          <th>Status</th>
+          <th class="text-end">Actual shares</th>
+          <th class="text-end">Fund NAV</th>
+          <th class="text-end">Internal units</th>
+          <th class="text-end">Unit NAV</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for fund in funds %}
+        <tr>
+          <td>
+            <a class="entity-link" href="{% url 'funds:detail' fund.fund.pk %}"
+              >{{ fund.fund.name }}</a
+            >
+          </td>
+          <td>
+            <span class="ticker">{{ fund.fund.security.ticker }}</span> {{ fund.fund.security.name }}
+          </td>
+          <td>{{ fund.fund.series_number }}</td>
+          <td>
+            <span
+              class="status {% if fund.fund.status == 'ACTIVE' %}status-active{% endif %}"
+              >{{ fund.fund.get_status_display }}</span
+            >
+          </td>
+          <td class="text-end quantity">{{ fund.security_quantity|units }}</td>
+          <td class="text-end fw-semibold">{{ fund.nav|eur }}</td>
+          <td class="text-end quantity">{{ fund.total_units|units }}</td>
+          <td class="text-end quantity">{{ fund.unit_nav|precise_money }}</td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="8" class="empty-cell">No internal Funds yet.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

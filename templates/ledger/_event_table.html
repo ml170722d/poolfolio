@@ -1,0 +1,53 @@
+{% load portfolio_tags %}
+<div class="table-responsive">
+  <table class="table data-table event-table">
+    <thead>
+      <tr>
+        <th>Timestamp</th>
+        <th>Type</th>
+        <th>Member</th>
+        <th>Fund / security</th>
+        <th class="text-end">Cash</th>
+        <th class="text-end">Shares</th>
+        <th class="text-end">Internal units</th>
+        <th>Reference</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for event in events %}
+      <tr>
+        <td>
+          <a href="{% url 'ledger:detail' event.pk %}"
+            >{{ event.timestamp|date:"j M Y, H:i" }}</a
+          >
+        </td>
+        <td>
+          <span class="event-type">{{ event.get_event_type_display }}</span>
+        </td>
+        <td>
+          {{ event.member|default:"—" }}{% if event.counterparty_member %} → {{ event.counterparty_member }}{% endif %}
+        </td>
+        <td>
+          {% if event.fund %}<a href="{% url 'funds:detail' event.fund.pk %}"
+            >{{ event.fund }}</a
+          >{% elif event.security %}{{ event.security }}{% else %}—{% endif %}
+        </td>
+        <td class="text-end">
+          {% if event.cash_amount != None %}{{ event.cash_amount|eur }}{% else %}—{% endif %}
+        </td>
+        <td class="text-end quantity">
+          {% if event.share_quantity != None %}{{ event.share_quantity|units }}{% else %}—{% endif %}
+        </td>
+        <td class="text-end quantity">
+          {% if event.internal_unit_quantity != None %}{{ event.internal_unit_quantity|units }}{% else %}—{% endif %}
+        </td>
+        <td class="quantity">{{ event.external_reference|default:"—" }}</td>
+      </tr>
+      {% empty %}
+      <tr>
+        <td colspan="8" class="empty-cell">No transactions recorded.</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>

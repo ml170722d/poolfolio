@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% load portfolio_tags %}
+{% block title %}{{ fund.name }} · Poolfolio{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div>
+    <p class="eyebrow">
+      {{ fund.security.ticker }} · Series {{ fund.series_number }}
+    </p>
+    <h1>{{ fund.name }}</h1>
+  </div>
+  {% if can_manage %}<a
+    class="btn btn-outline-primary"
+    href="{% url 'securities:price_create' %}?security={{ fund.security.pk }}"
+    ><i data-lucide="refresh-cw"></i><span>Update price</span></a
+  >{% endif %}
+</div>
+<section class="metric-grid metric-grid-4">
+  <article class="metric metric-primary">
+    <span>Fund NAV</span><strong>{{ fund_value.nav|eur }}</strong>
+  </article>
+  <article class="metric">
+    <span>Actual shares</span
+    ><strong class="quantity">{{ fund_value.security_quantity|units }}</strong>
+  </article>
+  <article class="metric">
+    <span>Latest security price</span
+    ><strong
+      >{% if fund_value.security_price %}{{ fund_value.security_price|eur }}{% else %}—{% endif %}</strong
+    >
+  </article>
+  <article class="metric">
+    <span>Security market value</span
+    ><strong>{{ fund_value.market_value|eur }}</strong>
+  </article>
+  <article class="metric">
+    <span>Fund cash</span><strong>{{ fund_value.fund_cash|eur }}</strong>
+  </article>
+  <article class="metric">
+    <span>Internal units</span
+    ><strong class="quantity">{{ fund_value.total_units|units }}</strong>
+  </article>
+  <article class="metric">
+    <span>Internal unit NAV</span
+    ><strong class="quantity">{{ fund_value.unit_nav|precise_money }}</strong>
+  </article>
+  <article class="metric">
+    <span>Inception</span
+    ><strong>{{ fund.inception_date|date:"j M Y" }}</strong>
+  </article>
+</section>
+<section class="content-section">
+  <div class="section-heading"><h2>NAV history</h2></div>
+  <div class="history-chart"><canvas id="fundHistoryChart"></canvas></div>
+</section>
+<section class="content-section">
+  <div class="section-heading"><h2>Beneficial ownership</h2></div>
+  <div class="table-responsive">
+    <table class="table data-table">
+      <thead>
+        <tr>
+          <th>Member</th>
+          <th class="text-end">Units</th>
+          <th class="text-end">Fund ownership</th>
+          <th class="text-end">Current value</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for owner in owners %}
+        <tr>
+          <td>
+            <a
+              class="entity-link"
+              href="{% url 'members:detail' owner.member.pk %}"
+              >{{ owner.member.name }}</a
+            >
+          </td>
+          <td class="text-end quantity">{{ owner.units|units }}</td>
+          <td class="text-end">{{ owner.percentage|percentage }}</td>
+          <td class="text-end fw-semibold">{{ owner.value|eur }}</td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="4" class="empty-cell">No units outstanding.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+<section class="content-section">
+  <div class="section-heading"><h2>Fund transactions</h2></div>
+  {% include "ledger/_event_table.html" with events=transactions %}
+</section>
+{% if can_manage and fund.status == 'ACTIVE' %}
+<section class="danger-zone">
+  <h2>Close empty Fund</h2>
+  <form method="post" action="{% url 'funds:close' fund.pk %}">
+    {% csrf_token %}<button class="btn btn-outline-danger mt-3" type="submit">
+      <i data-lucide="archive"></i><span>Close Fund series</span>
+    </button>
+  </form>
+</section>
+{% endif %}
+{{ history_labels|json_script:"fund-history-labels" }}
+{{ history_nav|json_script:"fund-history-nav" }}
+{{ history_unit_nav|json_script:"fund-history-unit-nav" }}
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.0/dist/chart.umd.min.js"></script>
+<script>
+  const labels = JSON.parse(
+    document.getElementById("fund-history-labels").textContent,
+  ).map((value) => new Date(value).toLocaleDateString());
+  const nav = JSON.parse(
+    document.getElementById("fund-history-nav").textContent,
+  ).map(Number);
+  const unitNav = JSON.parse(
+    document.getElementById("fund-history-unit-nav").textContent,
+  ).map(Number);
+  new Chart(document.getElementById("fundHistoryChart"), {
+    type: "line",
+    data: {
+      labels,
+      datasets: [
+        {
+          label: "Fund NAV",
+          data: nav,
+          borderColor: "#176b5b",
+          yAxisID: "nav",
+        },
+        {
+          label: "Internal unit NAV",
+          data: unitNav,
+          borderColor: "#d86f45",
+          yAxisID: "unit",
+        },
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: "index", intersect: false },
+      scales: {
+        nav: { position: "left" },
+        unit: { position: "right", grid: { drawOnChartArea: false } },
+      },
+    },
+  });
+</script>
+{% endblock %}

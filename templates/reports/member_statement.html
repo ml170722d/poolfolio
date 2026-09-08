@@ -1,0 +1,94 @@
+{% extends "base.html" %}{% load portfolio_tags %} {% block title %}Member
+Statement · Poolfolio{% endblock %} {% block content %}
+<div class="page-heading">
+  <div>
+    <p class="eyebrow">Selected period</p>
+    <h1>Member Statement</h1>
+  </div>
+  {% if statement %}<button
+    class="btn btn-outline-secondary print-button"
+    onclick="window.print()"
+  >
+    <i data-lucide="printer"></i><span>Print</span></button
+  >{% endif %}
+</div>
+<section class="filter-bar">
+  <form method="get" class="row g-3 align-items-end">
+    {% for field in form %}
+    <div class="col-md">
+      <label class="form-label" for="{{ field.id_for_label }}"
+        >{{ field.label }}</label
+      >{{ field }}{{ field.errors }}
+    </div>
+    {% endfor %}
+    <div class="col-md-auto">
+      <button class="btn btn-primary" type="submit">Run statement</button>
+    </div>
+  </form>
+</section>
+{% if statement and statement.member %}
+<div class="statement-title">
+  <h2>{{ statement.member.name }}</h2>
+  <span
+    >{{ statement.start|date:"j M Y" }} – {{ statement.end|date:"j M Y" }}</span
+  >
+</div>
+<section class="metric-grid metric-grid-4">
+  <article class="metric">
+    <span>Opening value</span><strong>{{ statement.opening_value|eur }}</strong>
+  </article>
+  <article class="metric">
+    <span>External deposits</span><strong>{{ statement.deposits|eur }}</strong>
+  </article>
+  <article class="metric">
+    <span>External withdrawals</span
+    ><strong>{{ statement.withdrawals|eur }}</strong>
+  </article>
+  <article class="metric">
+    <span>Investment gain / loss</span
+    ><strong class="{{ statement.gain_loss|signed_class }}"
+      >{{ statement.gain_loss|eur }}</strong
+    >
+  </article>
+  <article class="metric metric-primary">
+    <span>Closing value</span><strong>{{ statement.closing_value|eur }}</strong>
+  </article>
+  <article class="metric">
+    <span>Current ownership</span
+    ><strong>{{ statement.percentage|percentage }}</strong>
+  </article>
+</section>
+<section class="content-section">
+  <div class="section-heading"><h2>Closing holdings</h2></div>
+  <div class="table-responsive">
+    <table class="table data-table">
+      <thead>
+        <tr>
+          <th>Fund</th>
+          <th class="text-end">Units</th>
+          <th class="text-end">Unit NAV</th>
+          <th class="text-end">Value</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for holding in statement.holdings %}
+        <tr>
+          <td>{{ holding.fund.name }}</td>
+          <td class="text-end quantity">{{ holding.units|units }}</td>
+          <td class="text-end quantity">
+            {{ holding.unit_nav|precise_money }}
+          </td>
+          <td class="text-end">{{ holding.value|eur }}</td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="4" class="empty-cell">
+            No Fund holdings at period end.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}{% endblock %}

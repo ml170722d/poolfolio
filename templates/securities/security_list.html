@@ -1,0 +1,65 @@
+{% extends "base.html" %}{% load portfolio_tags %} {% block title %}Securities ·
+Poolfolio{% endblock %} {% block content %}
+<div class="page-heading">
+  <div>
+    <p class="eyebrow">Reference data</p>
+    <h1>Securities</h1>
+  </div>
+  {% if can_manage %}<a
+    class="btn btn-primary"
+    href="{% url 'securities:create' %}"
+    ><i data-lucide="plus"></i><span>Add security</span></a
+  >{% endif %}
+</div>
+<section class="content-section">
+  <div class="table-responsive">
+    <table class="table data-table">
+      <thead>
+        <tr>
+          <th>Ticker</th>
+          <th>Name</th>
+          <th>Type</th>
+          <th>ISIN</th>
+          <th>Exchange</th>
+          <th>Status</th>
+          <th class="text-end">Latest price</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for security, price in rows %}
+        <tr>
+          <td><span class="ticker">{{ security.ticker }}</span></td>
+          <td>{{ security.name }}</td>
+          <td>{{ security.get_security_type_display }}</td>
+          <td class="quantity">{{ security.isin|default:"—" }}</td>
+          <td>{{ security.exchange|default:"—" }}</td>
+          <td>
+            <span
+              class="status {% if security.active %}status-active{% endif %}"
+              >{% if security.active %}Active{% else %}Inactive{% endif %}</span
+            >
+          </td>
+          <td class="text-end">
+            {% if price %}{{ price.price|eur }}{% else %}—{% endif %}
+          </td>
+          <td class="text-end">
+            {% if can_manage %}<a
+              class="btn btn-sm btn-icon"
+              href="{% url 'securities:update' security.pk %}"
+              title="Edit security"
+              aria-label="Edit security"
+              ><i data-lucide="pencil"></i></a
+            >{% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="8" class="empty-cell">No securities yet.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

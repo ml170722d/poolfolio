@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+{% load portfolio_tags %}
+{% block title %}{{ member.name }} · Poolfolio{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div>
+    <p class="eyebrow">Member statement</p>
+    <h1>{{ member.name }}</h1>
+  </div>
+  {% if can_manage %}<a
+    class="btn btn-outline-primary"
+    href="{% url 'members:update' member.pk %}"
+    ><i data-lucide="pencil"></i><span>Edit</span></a
+  >{% endif %}
+</div>
+<section class="metric-grid metric-grid-4">
+  <article class="metric metric-primary">
+    <span>Current value</span
+    ><strong>{{ member_value.total_value|eur }}</strong>
+  </article>
+  <article class="metric">
+    <span>Portfolio ownership</span
+    ><strong>{{ member_value.ownership_percentage|percentage }}</strong>
+  </article>
+  <article class="metric">
+    <span>Cash ownership</span><strong>{{ member_value.cash|eur }}</strong>
+  </article>
+  <article class="metric">
+    <span>Profit / loss</span
+    ><strong class="{{ member_value.profit_loss|signed_class }}"
+      >{{ member_value.profit_loss|eur }}</strong
+    >
+  </article>
+  <article class="metric">
+    <span>External deposits</span
+    ><strong>{{ member_value.deposits|eur }}</strong>
+  </article>
+  <article class="metric">
+    <span>External withdrawals</span
+    ><strong>{{ member_value.withdrawals|eur }}</strong>
+  </article>
+  <article class="metric">
+    <span>Net contributions</span
+    ><strong>{{ member_value.net_contributions|eur }}</strong>
+  </article>
+  <article class="metric">
+    <span>Investment value</span
+    ><strong>{{ member_value.investment_value|eur }}</strong>
+  </article>
+</section>
+<section class="content-section">
+  <div class="section-heading"><h2>History</h2></div>
+  <div class="history-chart"><canvas id="memberHistoryChart"></canvas></div>
+</section>
+<section class="content-section">
+  <div class="section-heading"><h2>Internal Fund holdings</h2></div>
+  <div class="table-responsive">
+    <table class="table data-table">
+      <thead>
+        <tr>
+          <th>Fund</th>
+          <th class="text-end">Units owned</th>
+          <th class="text-end">Fund ownership</th>
+          <th class="text-end">Unit NAV</th>
+          <th class="text-end">Current value</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for holding in holdings %}
+        <tr>
+          <td>
+            <a
+              class="entity-link"
+              href="{% url 'funds:detail' holding.fund.pk %}"
+              >{{ holding.fund.name }}</a
+            >
+          </td>
+          <td class="text-end quantity">{{ holding.units|units }}</td>
+          <td class="text-end">{{ holding.percentage|percentage }}</td>
+          <td class="text-end quantity">
+            {{ holding.unit_nav|precise_money }}
+          </td>
+          <td class="text-end fw-semibold">{{ holding.value|eur }}</td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="5" class="empty-cell">No Fund units currently owned.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+<section class="content-section">
+  <div class="section-heading"><h2>Transaction history</h2></div>
+  {% include "ledger/_event_table.html" with events=transactions %}
+</section>
+{{ history_labels|json_script:"history-labels" }}
+{{ history_values|json_script:"history-values" }}
+{{ history_contributions|json_script:"history-contributions" }}
+{{ history_percentages|json_script:"history-percentages" }}
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.0/dist/chart.umd.min.js"></script>
+<script>
+  const labels = JSON.parse(
+    document.getElementById("history-labels").textContent,
+  ).map((value) => new Date(value).toLocaleDateString());
+  const values = JSON.parse(
+    document.getElementById("history-values").textContent,
+  ).map(Number);
+  const contributions = JSON.parse(
+    document.getElementById("history-contributions").textContent,
+  ).map(Number);
+  const percentages = JSON.parse(
+    document.getElementById("history-percentages").textContent,
+  ).map(Number);
+  new Chart(document.getElementById("memberHistoryChart"), {
+    type: "line",
+    data: {
+      labels,
+      datasets: [
+        {
+          label: "Current value",
+          data: values,
+          borderColor: "#176b5b",
+          backgroundColor: "rgba(23,107,91,.08)",
+          fill: true,
+          yAxisID: "money",
+        },
+        {
+          label: "Net contributions",
+          data: contributions,
+          borderColor: "#d86f45",
+          borderDash: [5, 4],
+          yAxisID: "money",
+        },
+        {
+          label: "Ownership %",
+          data: percentages,
+          borderColor: "#386d9d",
+          yAxisID: "percentage",
+        },
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: "index", intersect: false },
+      scales: {
+        money: { position: "left" },
+        percentage: { position: "right", grid: { drawOnChartArea: false } },
+      },
+    },
+  });
+</script>
+{% endblock %}

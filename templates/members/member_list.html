@@ -1,0 +1,58 @@
+{% extends "base.html" %}{% load portfolio_tags %} {% block title %}Members ·
+Poolfolio{% endblock %} {% block content %}
+<div class="page-heading">
+  <div>
+    <p class="eyebrow">Beneficial owners</p>
+    <h1>Members</h1>
+  </div>
+  {% if can_manage %}<a
+    class="btn btn-primary"
+    href="{% url 'members:create' %}"
+    ><i data-lucide="user-plus"></i><span>Add member</span></a
+  >{% endif %}
+</div>
+<section class="content-section">
+  <div class="table-responsive">
+    <table class="table data-table align-middle">
+      <thead>
+        <tr>
+          <th>Member</th>
+          <th>Email</th>
+          <th>Status</th>
+          <th class="text-end">Net contributions</th>
+          <th class="text-end">Cash</th>
+          <th class="text-end">Investments</th>
+          <th class="text-end">Total value</th>
+          <th class="text-end">Ownership</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for member, value in rows %}
+        <tr>
+          <td>
+            <a class="entity-link" href="{% url 'members:detail' member.pk %}"
+              >{{ member.name }}</a
+            >
+          </td>
+          <td>{{ member.email|default:"—" }}</td>
+          <td>
+            <span class="status {% if member.active %}status-active{% endif %}"
+              >{% if member.active %}Active{% else %}Inactive{% endif %}</span
+            >
+          </td>
+          <td class="text-end">{{ value.net_contributions|eur }}</td>
+          <td class="text-end">{{ value.cash|eur }}</td>
+          <td class="text-end">{{ value.investment_value|eur }}</td>
+          <td class="text-end fw-semibold">{{ value.total_value|eur }}</td>
+          <td class="text-end">{{ value.ownership_percentage|percentage }}</td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="8" class="empty-cell">No members yet.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

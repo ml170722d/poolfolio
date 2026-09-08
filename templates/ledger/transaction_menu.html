@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}New transaction · Poolfolio{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div>
+    <p class="eyebrow">New entry</p>
+    <h1>Choose a transaction</h1>
+  </div>
+</div>
+<section class="action-grid">
+  <a href="{% url 'ledger:deposit' %}"
+    ><i data-lucide="landmark"></i><span>Deposit money</span></a
+  ><a href="{% url 'ledger:withdrawal' %}"
+    ><i data-lucide="banknote-arrow-up"></i><span>Withdraw money</span></a
+  ><a href="{% url 'ledger:buy' %}"
+    ><i data-lucide="shopping-cart"></i><span>Buy investment</span></a
+  ><a href="{% url 'ledger:sell' %}"
+    ><i data-lucide="badge-euro"></i><span>Sell investment</span></a
+  ><a href="{% url 'ledger:subscribe' %}"
+    ><i data-lucide="arrow-right-to-line"></i
+    ><span>Transfer cash into Fund</span></a
+  ><a href="{% url 'ledger:redeem' %}"
+    ><i data-lucide="arrow-left-from-line"></i><span>Redeem Fund units</span></a
+  ><a href="{% url 'ledger:dividend' %}"
+    ><i data-lucide="circle-dollar-sign"></i><span>Record dividend</span></a
+  ><a href="{% url 'ledger:fee' %}"
+    ><i data-lucide="receipt"></i><span>Record fee</span></a
+  ><a href="{% url 'ledger:tax' %}"
+    ><i data-lucide="file-minus"></i><span>Record tax</span></a
+  ><a href="{% url 'ledger:stock_split' %}"
+    ><i data-lucide="split"></i><span>Record stock split</span></a
+  ><a href="{% url 'ledger:cash_transfer' %}"
+    ><i data-lucide="arrow-left-right"></i><span>Transfer member cash</span></a
+  ><a href="{% url 'ledger:switch' %}"
+    ><i data-lucide="repeat-2"></i><span>Switch investment</span></a
+  ><a href="{% url 'securities:price_create' %}"
+    ><i data-lucide="line-chart"></i><span>Update market price</span></a
+  >
+</section>
+{% endblock %}

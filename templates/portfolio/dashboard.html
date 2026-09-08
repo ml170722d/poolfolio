@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+{% load portfolio_tags %}
+{% block title %}Dashboard · Poolfolio{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div>
+    <p class="eyebrow">As of {{ portfolio.as_of|date:"j M Y, H:i T" }}</p>
+    <h1>Family portfolio</h1>
+  </div>
+  {% if can_manage %}<a
+    class="btn btn-outline-primary"
+    href="{% url 'securities:price_create' %}"
+    ><i data-lucide="refresh-cw"></i><span>Update price</span></a
+  >{% endif %}
+</div>
+
+<section class="metric-grid" aria-label="Portfolio summary">
+  <article class="metric metric-primary">
+    <span>Total family portfolio</span
+    ><strong>{{ portfolio.total_value|eur }}</strong>
+  </article>
+  <article class="metric">
+    <span>Total cash</span><strong>{{ total_cash|eur }}</strong>
+  </article>
+  <article class="metric">
+    <span>Security market value</span
+    ><strong>{{ total_market_value|eur }}</strong>
+  </article>
+  <article class="metric">
+    <span>Total profit / loss</span
+    ><strong class="{{ total_profit_loss|signed_class }}"
+      >{{ total_profit_loss|eur }}</strong
+    >
+  </article>
+  <article class="metric">
+    <span>Members</span><strong>{{ member_count }}</strong>
+  </article>
+  <article class="metric">
+    <span>Active Funds</span><strong>{{ active_fund_count }}</strong>
+  </article>
+</section>
+
+<div class="dashboard-grid">
+  <section class="content-section span-2">
+    <div class="section-heading">
+      <h2>Member ownership</h2>
+      <a href="{% url 'members:list' %}">View members</a>
+    </div>
+    <div class="table-responsive">
+      <table class="table data-table align-middle">
+        <thead>
+          <tr>
+            <th>Member</th>
+            <th class="text-end">Contributed</th>
+            <th class="text-end">Withdrawn</th>
+            <th class="text-end">Net</th>
+            <th class="text-end">Cash</th>
+            <th class="text-end">Investments</th>
+            <th class="text-end">Current value</th>
+            <th class="text-end">Profit / loss</th>
+            <th class="text-end">Ownership</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in member_rows %}
+          <tr>
+            <td>
+              <a
+                class="entity-link"
+                href="{% url 'members:detail' row.member.pk %}"
+                >{{ row.member.name }}</a
+              >
+            </td>
+            <td class="text-end">{{ row.deposits|eur }}</td>
+            <td class="text-end">{{ row.withdrawals|eur }}</td>
+            <td class="text-end">{{ row.net_contributions|eur }}</td>
+            <td class="text-end">{{ row.cash|eur }}</td>
+            <td class="text-end">{{ row.investment_value|eur }}</td>
+            <td class="text-end fw-semibold">{{ row.total_value|eur }}</td>
+            <td class="text-end {{ row.profit_loss|signed_class }}">
+              {{ row.profit_loss|eur }}
+            </td>
+            <td class="text-end">{{ row.ownership_percentage|percentage }}</td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="9" class="empty-cell">No members yet.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <aside class="content-section chart-section">
+    <div class="section-heading"><h2>Current ownership</h2></div>
+    <div class="chart-frame"><canvas id="ownershipChart"></canvas></div>
+  </aside>
+</div>
+
+<section class="content-section">
+  <div class="section-heading">
+    <h2>Active Funds</h2>
+    <a href="{% url 'funds:list' %}">View investments</a>
+  </div>
+  <div class="table-responsive">
+    <table class="table data-table align-middle">
+      <thead>
+        <tr>
+          <th>Fund</th>
+          <th>Ticker</th>
+          <th class="text-end">Actual shares</th>
+          <th class="text-end">Latest price</th>
+          <th class="text-end">Market value</th>
+          <th class="text-end">Fund cash</th>
+          <th class="text-end">NAV</th>
+          <th class="text-end">Internal units</th>
+          <th class="text-end">Unit NAV</th>
+          <th class="text-end">Gain / loss</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for fund in fund_rows %}
+        <tr>
+          <td>
+            <a class="entity-link" href="{% url 'funds:detail' fund.fund.pk %}"
+              >{{ fund.fund.name }}</a
+            >
+          </td>
+          <td><span class="ticker">{{ fund.fund.security.ticker }}</span></td>
+          <td class="text-end quantity">{{ fund.security_quantity|units }}</td>
+          <td class="text-end">
+            {% if fund.security_price %}{{ fund.security_price|eur }}{% else %}—{% endif %}
+          </td>
+          <td class="text-end">{{ fund.market_value|eur }}</td>
+          <td class="text-end">{{ fund.fund_cash|eur }}</td>
+          <td class="text-end fw-semibold">{{ fund.nav|eur }}</td>
+          <td class="text-end quantity">{{ fund.total_units|units }}</td>
+          <td class="text-end quantity">{{ fund.unit_nav|precise_money }}</td>
+          <td class="text-end {{ fund.gain_loss|signed_class }}">
+            {{ fund.gain_loss|eur }}
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="10" class="empty-cell">No active Funds yet.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{{ chart_labels|json_script:"ownership-labels" }}
+{{ chart_values|json_script:"ownership-values" }}
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.0/dist/chart.umd.min.js"></script>
+<script>
+  const ownershipLabels = JSON.parse(
+    document.getElementById("ownership-labels").textContent,
+  );
+  const ownershipValues = JSON.parse(
+    document.getElementById("ownership-values").textContent,
+  ).map(Number);
+  new Chart(document.getElementById("ownershipChart"), {
+    type: "doughnut",
+    data: {
+      labels: ownershipLabels,
+      datasets: [
+        {
+          data: ownershipValues,
+          backgroundColor: [
+            "#176b5b",
+            "#e9895b",
+            "#e0b44f",
+            "#4b78a8",
+            "#8b6f9c",
+          ],
+          borderWidth: 0,
+        },
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      cutout: "68%",
+      plugins: {
+        legend: {
+          position: "bottom",
+          labels: { boxWidth: 10, usePointStyle: true, padding: 18 },
+        },
+      },
+    },
+  });
+</script>
+{% endblock %}

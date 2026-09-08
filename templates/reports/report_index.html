@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Reports · Poolfolio{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div>
+    <p class="eyebrow">Accounting output</p>
+    <h1>Reports</h1>
+  </div>
+  {% if can_manage %}<a
+    class="btn btn-outline-primary"
+    href="{% url 'reports:transaction_import' %}"
+    ><i data-lucide="upload"></i><span>Import CSV</span></a
+  >{% endif %}
+</div>
+<section class="action-grid">
+  <a href="{% url 'reports:current_ownership' %}"
+    ><i data-lucide="users"></i><span>Current Ownership Report</span></a
+  ><a href="{% url 'reports:member_statement' %}"
+    ><i data-lucide="contact-round"></i><span>Member Statement</span></a
+  ><a href="{% url 'reports:fund_ownership' %}"
+    ><i data-lucide="pie-chart"></i><span>Fund Ownership Report</span></a
+  ><a href="{% url 'reports:contributions' %}"
+    ><i data-lucide="arrow-left-right"></i
+    ><span>Contribution / Withdrawal Report</span></a
+  ><a href="{% url 'reports:ledger' %}"
+    ><i data-lucide="book-open"></i><span>Transaction Ledger</span></a
+  ><a href="{% url 'portfolio:reconciliation_list' %}"
+    ><i data-lucide="scale"></i><span>Portfolio Reconciliation Report</span></a
+  >
+</section>
+<section class="content-section mt-3">
+  <div class="section-heading"><h2>CSV exports</h2></div>
+  <div class="export-links">
+    <a href="{% url 'reports:members_csv' %}">Members</a
+    ><a href="{% url 'reports:transactions_csv' %}">Transactions</a
+    ><a href="{% url 'reports:fund_ownership_csv' %}">Fund ownership</a
+    ><a href="{% url 'reports:current_portfolio_csv' %}">Current portfolio</a
+    ><a href="{% url 'reports:price_history_csv' %}">Price history</a>
+  </div>
+</section>
+{% endblock %}

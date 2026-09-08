@@ -1,0 +1,66 @@
+{% extends "base.html" %}{% load portfolio_tags %} {% block title %}Current
+Ownership Report · Poolfolio{% endblock %} {% block content %}
+<div class="page-heading">
+  <div>
+    <p class="eyebrow">{{ portfolio.as_of|date:"j M Y, H:i T" }}</p>
+    <h1>Current Ownership Report</h1>
+  </div>
+  <button
+    class="btn btn-outline-secondary print-button"
+    onclick="window.print()"
+  >
+    <i data-lucide="printer"></i><span>Print</span>
+  </button>
+</div>
+<section class="metric-grid metric-grid-4">
+  <article class="metric metric-primary">
+    <span>Total portfolio</span><strong>{{ portfolio.total_value|eur }}</strong>
+  </article>
+  <article class="metric">
+    <span>Member cash</span
+    ><strong>{{ portfolio.total_member_cash|eur }}</strong>
+  </article>
+  <article class="metric">
+    <span>Fund cash</span><strong>{{ portfolio.total_fund_cash|eur }}</strong>
+  </article>
+  <article class="metric">
+    <span>Fund assets</span
+    ><strong>{{ portfolio.total_invested_assets|eur }}</strong>
+  </article>
+</section>
+<section class="content-section">
+  <div class="table-responsive">
+    <table class="table data-table">
+      <thead>
+        <tr>
+          <th>Member</th>
+          <th class="text-end">Cash</th>
+          <th class="text-end">Investment value</th>
+          <th class="text-end">Total value</th>
+          <th class="text-end">Ownership</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for member in members %}
+        <tr>
+          <td>{{ member.member.name }}</td>
+          <td class="text-end">{{ member.cash|eur }}</td>
+          <td class="text-end">{{ member.investment_value|eur }}</td>
+          <td class="text-end fw-semibold">{{ member.total_value|eur }}</td>
+          <td class="text-end">{{ member.ownership_percentage|percentage }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr>
+          <th>Total</th>
+          <th></th>
+          <th></th>
+          <th class="text-end">{{ portfolio.total_value|eur }}</th>
+          <th class="text-end">100.00%</th>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+</section>
+{% endblock %}

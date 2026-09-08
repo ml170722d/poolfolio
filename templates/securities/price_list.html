@@ -1,0 +1,59 @@
+{% extends "base.html" %}{% load portfolio_tags %} {% block title %}Prices ·
+Poolfolio{% endblock %} {% block content %}
+<div class="page-heading">
+  <div>
+    <p class="eyebrow">Append-only history</p>
+    <h1>Market prices</h1>
+  </div>
+  <div class="heading-actions">
+    <a class="btn btn-outline-secondary" href="{% url 'securities:list' %}"
+      >Securities</a
+    >{% if can_manage %}
+    <form method="post" action="{% url 'securities:price_refresh_all' %}">
+      {% csrf_token %}
+      <button class="btn btn-outline-primary" type="submit">
+        <i data-lucide="refresh-cw"></i><span>Refresh current prices</span>
+      </button>
+    </form>
+    <a
+      class="btn btn-primary"
+      href="{% url 'securities:price_create' %}"
+      ><i data-lucide="plus"></i><span>Update price</span></a
+    >{% endif %}
+  </div>
+</div>
+<section class="content-section">
+  <div class="table-responsive">
+    <table class="table data-table">
+      <thead>
+        <tr>
+          <th>Timestamp</th>
+          <th>Security</th>
+          <th class="text-end">Price</th>
+          <th>Currency</th>
+          <th>Source</th>
+          <th>Entered by</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for price in prices %}
+        <tr>
+          <td>{{ price.timestamp|date:"j M Y, H:i T" }}</td>
+          <td>
+            <span class="ticker">{{ price.security.ticker }}</span> {{ price.security.name }}
+          </td>
+          <td class="text-end quantity">{{ price.price|precise_money }}</td>
+          <td>{{ price.currency }}</td>
+          <td>{{ price.get_source_display }}</td>
+          <td>{{ price.created_by|default:"System" }}</td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="6" class="empty-cell">No prices recorded.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

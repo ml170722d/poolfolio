@@ -1,0 +1,12 @@
+.DS_Store
+.env
+.git
+.gitignore
+.pytest_cache
+.ruff_cache
+.venv
+__pycache__
+*.pyc
+*.sqlite3
+htmlcov
+staticfiles

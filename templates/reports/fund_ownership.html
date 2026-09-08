@@ -1,0 +1,50 @@
+{% extends "base.html" %}{% load portfolio_tags %} {% block title %}Fund
+Ownership Report · Poolfolio{% endblock %} {% block content %}
+<div class="page-heading">
+  <div>
+    <p class="eyebrow">Internal units by sleeve</p>
+    <h1>Fund Ownership Report</h1>
+  </div>
+  <button
+    class="btn btn-outline-secondary print-button"
+    onclick="window.print()"
+  >
+    <i data-lucide="printer"></i><span>Print</span>
+  </button>
+</div>
+{% for fund in funds %}
+<section class="content-section">
+  <div class="section-heading">
+    <h2>{{ fund.value.fund.name }} · {{ fund.value.fund.security.ticker }}</h2>
+    <strong>{{ fund.value.nav|eur }}</strong>
+  </div>
+  <div class="table-responsive">
+    <table class="table data-table">
+      <thead>
+        <tr>
+          <th>Member</th>
+          <th class="text-end">Units</th>
+          <th class="text-end">Ownership</th>
+          <th class="text-end">Value</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for owner in fund.owners %}
+        <tr>
+          <td>{{ owner.member.name }}</td>
+          <td class="text-end quantity">{{ owner.units|units }}</td>
+          <td class="text-end">{{ owner.percentage|percentage }}</td>
+          <td class="text-end">{{ owner.current_value|eur }}</td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="4" class="empty-cell">No units outstanding.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% empty %}
+<section class="content-section empty-cell">No Funds.</section>
+{% endfor %}{% endblock %}

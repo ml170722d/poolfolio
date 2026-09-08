@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} · Poolfolio{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div>
+    <p class="eyebrow">Online lookup</p>
+    <h1>{{ title }}</h1>
+  </div>
+  <a class="btn btn-icon" href="{% url 'securities:list' %}" title="Go back" aria-label="Go back">
+    <i data-lucide="arrow-left"></i>
+  </a>
+</div>
+<section class="form-surface">
+  <form method="post" class="stack-form">
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+    <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+    {% endif %}
+    <p class="text-body-secondary mb-0">
+      Enter a ticker, an ISIN, or both. Poolfolio retrieves the name, exchange, type, currency, and
+      current price. Version 1 accepts EUR-listed securities.
+    </p>
+    {% for field in form %}
+    <div>
+      <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+      {{ field }}
+      {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+      {{ field.errors }}
+    </div>
+    {% endfor %}
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit">
+        <i data-lucide="search"></i><span>Find and add security</span>
+      </button>
+      <a class="btn btn-outline-secondary" href="{% url 'securities:list' %}">Cancel</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

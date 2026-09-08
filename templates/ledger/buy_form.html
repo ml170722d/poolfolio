@@ -1,0 +1,175 @@
+{% extends "base.html" %} {% block title %}{{ title }} · Poolfolio{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div>
+    <p class="eyebrow">Atomic purchase</p>
+    <h1>{{ title }}</h1>
+  </div>
+  <button
+    class="btn btn-icon"
+    type="button"
+    onclick="history.back()"
+    title="Go back"
+    aria-label="Go back"
+  >
+    <i data-lucide="arrow-left"></i>
+  </button>
+</div>
+<form method="post" class="stack-form wide-form">
+  {% csrf_token %}
+  <section
+    class="form-surface"
+    id="buy-investment-form"
+    data-price-url="{% url 'securities:price_refresh' 0 %}"
+    data-refresh-on-load="{% if form.is_bound %}false{% else %}true{% endif %}"
+  >
+    <h2>Purchase</h2>
+    <p class="text-body-secondary">
+      Select the security, enter the shares bought, and choose whose cash paid for it.
+    </p>
+    {% if form.non_field_errors %}
+    <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+    {% endif %}
+    <div class="form-grid">
+      {% for field in form %}
+      {% if field.name == 'security' or field.name == 'share_quantity' or field.name == 'security_price' %}
+      <div>
+        <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+        {{ field.errors }}
+      </div>
+      {% endif %}
+      {% endfor %}
+    </div>
+    <div id="quote-status" class="quote-status" aria-live="polite"></div>
+    <div class="purchase-total">
+      <span>Estimated settled cost</span><strong id="estimated-total">€0.00</strong>
+    </div>
+  </section>
+  <section class="form-surface">
+    <h2>Who is paying?</h2>
+    <p class="text-body-secondary">
+      This allocation determines beneficial ownership. The amount is suggested from the trade and
+      settles to euro cents.
+    </p>
+    {{ formset.management_form }}{% if formset.non_form_errors %}
+    <div class="alert alert-danger">{{ formset.non_form_errors }}</div>
+    {% endif %}
+    {% for allocation in formset %}
+    {% if forloop.first %}
+    <div class="allocation-grid primary-allocation">
+      <strong>Member</strong><strong>Amount (EUR)</strong>
+      <div>{{ allocation.member }}{{ allocation.member.errors }}</div>
+      <div>
+        {{ allocation.amount }}{{ allocation.amount.errors }}{{ allocation.non_field_errors }}
+      </div>
+    </div>
+    {% endif %}
+    {% endfor %}
+    <details class="advanced-options mt-3">
+      <summary>Split across more members</summary>
+      <div class="allocation-grid mt-3">
+        <strong>Additional member</strong><strong>Amount (EUR)</strong>
+        {% for allocation in formset %}
+        {% if not forloop.first %}
+        <div>{{ allocation.member }}{{ allocation.member.errors }}</div>
+        <div>
+          {{ allocation.amount }}{{ allocation.amount.errors }}{{ allocation.non_field_errors }}
+        </div>
+        {% endif %}
+        {% endfor %}
+      </div>
+    </details>
+  </section>
+  <details class="form-surface advanced-options">
+    <summary>Advanced options</summary>
+    <div class="form-grid mt-3">
+      {% for field in form %}
+      {% if field.name != 'security' and field.name != 'share_quantity' and field.name != 'security_price' %}
+      {% if field.field.widget.input_type == 'checkbox' %}
+      <div class="form-check align-self-end">
+        {{ field }}
+        <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+        {{ field.errors }}
+      </div>
+      {% else %}
+      <div>
+        <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+        {{ field.errors }}
+      </div>
+      {% endif %}
+      {% endif %}
+      {% endfor %}
+    </div>
+  </details>
+  <div class="form-actions">
+    <button class="btn btn-primary" type="submit">
+      <i data-lucide="check"></i><span>Record purchase</span></button
+    ><a class="btn btn-outline-secondary" href="{% url 'ledger:menu' %}"
+      >Cancel</a
+    >
+  </div>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+  (() => {
+    const container = document.getElementById("buy-investment-form");
+    const security = document.getElementById("id_security");
+    const quantity = document.getElementById("id_share_quantity");
+    const price = document.getElementById("id_security_price");
+    const fee = document.getElementById("id_fee");
+    const firstAmount = document.getElementById("id_funding-0-amount");
+    const status = document.getElementById("quote-status");
+    const total = document.getElementById("estimated-total");
+    const csrf = document.querySelector("input[name=csrfmiddlewaretoken]").value;
+    let lastSuggestion = "";
+    let priceEdited = false;
+
+    const updateTotal = () => {
+      const value = (Number(quantity.value || 0) * Number(price.value || 0)) + Number(fee.value || 0);
+      const settled = Number.isFinite(value) ? value.toFixed(2) : "0.00";
+      total.textContent = `€${settled}`;
+      if (!firstAmount.value || firstAmount.value === lastSuggestion) {
+        firstAmount.value = settled;
+        lastSuggestion = settled;
+      }
+    };
+
+    const refreshPrice = async () => {
+      if (!security.value) return;
+      status.textContent = "Fetching latest price…";
+      const url = container.dataset.priceUrl.replace("/0/", `/${security.value}/`);
+      try {
+        const response = await fetch(url, {
+          method: "POST",
+          headers: {"X-CSRFToken": csrf, "X-Requested-With": "XMLHttpRequest"},
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Price lookup failed");
+        if (!priceEdited) price.value = Number(data.price).toFixed(3);
+        status.textContent = data.warning
+          ? `Using last tracked price (${data.warning})`
+          : `Latest ${data.currency} quote tracked at ${new Date(data.timestamp).toLocaleString()}`;
+        updateTotal();
+      } catch (error) {
+        status.textContent = `${error.message}. Enter the execution price manually.`;
+      }
+    };
+
+    security.addEventListener("change", () => {
+      priceEdited = false;
+      refreshPrice();
+    });
+    price.addEventListener("input", () => { priceEdited = true; updateTotal(); });
+    quantity.addEventListener("input", updateTotal);
+    fee.addEventListener("input", updateTotal);
+    updateTotal();
+    if (security.value && container.dataset.refreshOnLoad === "true") refreshPrice();
+  })();
+</script>
+{% endblock %}

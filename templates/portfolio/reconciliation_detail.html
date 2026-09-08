@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% load portfolio_tags %}
+{% block title %}Reconciliation · Poolfolio{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div>
+    <p class="eyebrow">{{ reconciliation.timestamp|date:"j M Y, H:i T" }}</p>
+    <h1>Portfolio Reconciliation Report</h1>
+  </div>
+  <button
+    class="btn btn-outline-secondary print-button"
+    onclick="window.print()"
+  >
+    <i data-lucide="printer"></i><span>Print</span>
+  </button>
+</div>
+<section class="metric-grid metric-grid-4">
+  <article class="metric">
+    <span>Application NAV</span
+    ><strong>{{ reconciliation.app_net_liquidation_value|eur }}</strong>
+  </article>
+  <article class="metric">
+    <span>Broker NAV</span
+    ><strong>{{ reconciliation.broker_net_liquidation_value|eur }}</strong>
+  </article>
+  <article class="metric">
+    <span>Difference</span
+    ><strong class="{{ reconciliation.difference|signed_class }}"
+      >{{ reconciliation.difference|eur }}</strong
+    >
+  </article>
+  <article
+    class="metric {% if reconciliation.is_match %}metric-primary{% endif %}"
+  >
+    <span>Status</span
+    ><strong
+      >{% if reconciliation.is_match %}MATCH{% else %}DIFFERENCE{% endif %}</strong
+    >
+  </article>
+  <article class="metric">
+    <span>Application cash</span
+    ><strong>{{ reconciliation.app_cash|eur }}</strong>
+  </article>
+  <article class="metric">
+    <span>Broker cash</span
+    ><strong>{{ reconciliation.broker_cash|eur }}</strong>
+  </article>
+  <article class="metric">
+    <span>Cash difference</span
+    ><strong class="{{ reconciliation.cash_difference|signed_class }}"
+      >{{ reconciliation.cash_difference|eur }}</strong
+    >
+  </article>
+  <article class="metric">
+    <span>Tolerance</span><strong>{{ reconciliation.tolerance|eur }}</strong>
+  </article>
+</section>
+<section class="content-section">
+  <div class="section-heading"><h2>Security positions</h2></div>
+  <div class="table-responsive">
+    <table class="table data-table">
+      <thead>
+        <tr>
+          <th>Security</th>
+          <th class="text-end">App quantity</th>
+          <th class="text-end">Broker quantity</th>
+          <th class="text-end">Quantity difference</th>
+          <th class="text-end">App value</th>
+          <th class="text-end">Broker value</th>
+          <th class="text-end">Value difference</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for line in lines %}
+        <tr>
+          <td>
+            <span class="ticker">{{ line.security.ticker }}</span> {{ line.security.name }}
+          </td>
+          <td class="text-end quantity">{{ line.app_quantity|units }}</td>
+          <td class="text-end quantity">{{ line.broker_quantity|units }}</td>
+          <td
+            class="text-end quantity {{ line.quantity_difference|signed_class }}"
+          >
+            {{ line.quantity_difference|units }}
+          </td>
+          <td class="text-end">{{ line.app_market_value|eur }}</td>
+          <td class="text-end">{{ line.broker_market_value|eur }}</td>
+          <td class="text-end {{ line.market_value_difference|signed_class }}">
+            {{ line.market_value_difference|eur }}
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="7" class="empty-cell">No security lines entered.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% if reconciliation.notes %}
+<section class="content-section">
+  <h2>Notes</h2>
+  <p>{{ reconciliation.notes|linebreaksbr }}</p>
+</section>
+{% endif %}{% endblock %}

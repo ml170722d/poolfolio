@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% load portfolio_tags %}
+{% block title %}Reconciliation · Poolfolio{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div>
+    <p class="eyebrow">Broker comparison</p>
+    <h1>Reconciliation</h1>
+  </div>
+  {% if can_manage %}<a
+    class="btn btn-primary"
+    href="{% url 'portfolio:reconciliation_create' %}"
+    ><i data-lucide="plus"></i><span>New reconciliation</span></a
+  >{% endif %}
+</div>
+<section class="content-section">
+  <div class="table-responsive">
+    <table class="table data-table">
+      <thead>
+        <tr>
+          <th>Timestamp</th>
+          <th class="text-end">Application NAV</th>
+          <th class="text-end">Broker NAV</th>
+          <th class="text-end">Difference</th>
+          <th class="text-end">Tolerance</th>
+          <th>Status</th>
+          <th>Created by</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in reconciliations %}
+        <tr>
+          <td>
+            <a
+              class="entity-link"
+              href="{% url 'portfolio:reconciliation_detail' item.pk %}"
+              >{{ item.timestamp|date:"j M Y, H:i T" }}</a
+            >
+          </td>
+          <td class="text-end">{{ item.app_net_liquidation_value|eur }}</td>
+          <td class="text-end">{{ item.broker_net_liquidation_value|eur }}</td>
+          <td class="text-end {{ item.difference|signed_class }}">
+            {{ item.difference|eur }}
+          </td>
+          <td class="text-end">{{ item.tolerance|eur }}</td>
+          <td>
+            <span
+              class="status {% if item.is_match %}status-active{% else %}status-danger{% endif %}"
+              >{% if item.is_match %}MATCH{% else %}DIFFERENCE{% endif %}</span
+            >
+          </td>
+          <td>{{ item.created_by }}</td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="7" class="empty-cell">No reconciliations recorded.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

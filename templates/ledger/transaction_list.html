@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Transactions · Poolfolio{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div>
+    <p class="eyebrow">Immutable audit trail</p>
+    <h1>Transactions</h1>
+  </div>
+  {% if can_manage %}<a class="btn btn-primary" href="{% url 'ledger:menu' %}"
+    ><i data-lucide="plus"></i><span>New transaction</span></a
+  >{% endif %}
+</div>
+<section class="content-section">
+  {% include "ledger/_event_table.html" %}
+</section>
+{% endblock %}

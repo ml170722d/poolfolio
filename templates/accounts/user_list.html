@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Users · Poolfolio{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div>
+    <p class="eyebrow">Application access</p>
+    <h1>Users</h1>
+  </div>
+  <a class="btn btn-primary" href="{% url 'accounts:user_create' %}"
+    ><i data-lucide="user-plus"></i><span>Create user</span></a
+  >
+</div>
+<section class="content-section">
+  <div class="table-responsive">
+    <table class="table data-table">
+      <thead>
+        <tr>
+          <th>Username</th>
+          <th>Name</th>
+          <th>Email</th>
+          <th>Role</th>
+          <th>Linked member</th>
+          <th>Status</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for account in users %}
+        <tr>
+          <td>{{ account.username }}</td>
+          <td>{{ account.get_full_name|default:"—" }}</td>
+          <td>{{ account.email|default:"—" }}</td>
+          <td>
+            {% if account.is_superuser %}Administrator{% else %}{{ account.userprofile.get_role_display|default:"Read only" }}{% endif %}
+          </td>
+          <td>{{ account.userprofile.member|default:"—" }}</td>
+          <td>
+            <span
+              class="status {% if account.is_active %}status-active{% endif %}"
+              >{% if account.is_active %}Active{% else %}Inactive{% endif %}</span
+            >
+          </td>
+          <td class="text-end">
+            <a
+              class="btn btn-sm btn-icon"
+              href="{% url 'accounts:user_update' account.pk %}"
+              title="Edit user"
+              aria-label="Edit user"
+              ><i data-lucide="pencil"></i
+            ></a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

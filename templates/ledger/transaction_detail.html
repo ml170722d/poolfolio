@@ -1,0 +1,65 @@
+{% extends "base.html" %}{% load portfolio_tags %} {% block title %}Transaction
+· Poolfolio{% endblock %} {% block content %}
+<div class="page-heading">
+  <div>
+    <p class="eyebrow">Transaction group {{ event.group_id }}</p>
+    <h1>{{ event.get_event_type_display }}</h1>
+  </div>
+  <a
+    class="btn btn-icon"
+    href="{% url 'ledger:list' %}"
+    title="Back to ledger"
+    aria-label="Back to ledger"
+    ><i data-lucide="arrow-left"></i
+  ></a>
+</div>
+<section class="detail-grid">
+  <div>
+    <span>Effective time</span
+    ><strong>{{ event.timestamp|date:"j M Y, H:i:s T" }}</strong>
+  </div>
+  <div>
+    <span>Entered</span
+    ><strong>{{ event.created_at|date:"j M Y, H:i:s T" }}</strong>
+  </div>
+  <div>
+    <span>Entered by</span
+    ><strong>{{ event.created_by|default:"System" }}</strong>
+  </div>
+  <div>
+    <span>External reference</span
+    ><strong class="quantity"
+      >{{ event.external_reference|default:"—" }}</strong
+    >
+  </div>
+</section>
+<section class="content-section">
+  <div class="section-heading"><h2>Generated ledger events</h2></div>
+  {% include "ledger/_event_table.html" with events=group %}
+</section>
+{% if event.notes %}
+<section class="content-section">
+  <div class="section-heading"><h2>Notes</h2></div>
+  <p class="mb-0">{{ event.notes|linebreaksbr }}</p>
+</section>
+{% endif %} {% if can_manage and event.event_type != 'REVERSAL' %}
+<section class="danger-zone">
+  <h2>Reverse transaction</h2>
+  <form
+    method="post"
+    action="{% url 'ledger:reverse' event.pk %}"
+    class="row g-2 align-items-end"
+  >
+    {% csrf_token %}
+    <div class="col-md">
+      <label class="form-label" for="reversal-notes">Reason</label
+      ><input class="form-control" id="reversal-notes" name="notes" required />
+    </div>
+    <div class="col-md-auto">
+      <button class="btn btn-outline-danger" type="submit">
+        <i data-lucide="undo-2"></i><span>Create reversal</span>
+      </button>
+    </div>
+  </form>
+</section>
+{% endif %} {% endblock %}

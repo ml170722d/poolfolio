@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Transaction Ledger · Poolfolio{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div>
+    <p class="eyebrow">Chronological audit trail</p>
+    <h1>Transaction Ledger</h1>
+  </div>
+  <button
+    class="btn btn-outline-secondary print-button"
+    onclick="window.print()"
+  >
+    <i data-lucide="printer"></i><span>Print</span>
+  </button>
+</div>
+<section class="content-section">
+  {% include "ledger/_event_table.html" %}
+</section>
+{% endblock %}
